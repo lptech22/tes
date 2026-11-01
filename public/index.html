@@ -1,1 +1,1026 @@
-<h1>Tes Firebase Dalam Percobaan</h1>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FS Clock">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>FS Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300&family=Amiri&family=Lateef&family=Scheherazade+New&family=Noto+Naskh+Arabic&family=Cairo&family=Reem+Kufi&family=Lalezar&family=Aref+Ruqaa&family=Vazirmatn&family=El+Messiri&family=Tajawal&family=Orbitron:wght@700&family=Share+Tech+Mono&family=Silkscreen&family=Space+Mono:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300&family=Amiri&family=Lateef&family=Scheherazade+New&family=Noto+Naskh+Arabic&family=Cairo&family=Reem+Kufi&family=Lalezar&family=Aref+Ruqaa&family=Vazirmatn&family=El+Messiri&family=Tajawal&family=Orbitron:wght@700&family=Share+Tech+Mono&family=Silkscreen&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
+<style>
+:root{--s:1;--ease:cubic-bezier(.32,.72,0,1);--bg:#000;--fg:#fff;--card:#1a1a1a;--ff:system-ui,sans-serif}
+body[data-t=analog]{--bg:#f3efe4;--fg:#1d1d1d;--card:#fff}
+body[data-t=ios]{--bg:#f2f2f7;--fg:#000;--card:#fff;--ff:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+body[data-t=neon]{--bg:#0a0014;--fg:#ff2bd6;--card:#14002a}
+body[data-t=retro]{--bg:#1e1206;--fg:#ffb000;--card:#3a2812}
+body[data-t=islami]{--bg:#0c2a1e;--fg:#e9c46a;--card:#123828}
+body[data-t=islami] #scan{display:block;background:repeating-linear-gradient(45deg,rgba(233,196,106,.06) 0 2px,transparent 2px 24px),repeating-linear-gradient(-45deg,rgba(233,196,106,.06) 0 2px,transparent 2px 24px)}
+body[data-t=d3]{--bg:#111318;--fg:#f2f2f2;--card:#2a2d35;--sh:1px 1px 0 rgba(0,0,0,.6),2px 2px 0 rgba(0,0,0,.5),3px 3px 0 rgba(0,0,0,.4),4px 6px 8px rgba(0,0,0,.7)}
+body[data-t=emboss]{--bg:#1b1b1f;--fg:#2c2c31;--card:#1f1f24;--sh:-1px -1px 1px rgba(255,255,255,.14),1px 1px 2px #000}
+body[data-t=glass]{--bg:#0a3d91;--fg:#fff;--card:rgba(255,255,255,.2)}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:var(--ff);transition:background 1.2s var(--ease),color 1.2s var(--ease);user-select:none;-webkit-user-select:none}
+#bg{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center;transition:background-color .6s var(--ease)}
+#ov{position:fixed;inset:0;z-index:-1;background:#000;opacity:0;transition:opacity .6s var(--ease)}
+#scan{display:none;position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+body[data-t=retro] #scan{display:block}
+#dimov{position:fixed;inset:0;z-index:4;background:#000;opacity:0;pointer-events:none;transition:opacity 2s var(--ease)}
+
+/* area jam */
+#wrap{position:fixed;top:0;bottom:0;left:0;right:0;padding:4vh 90px;display:flex;align-items:center;justify-content:center;container-type:size}
+body.pOpen #in{transform:translate(calc(var(--dx,0px) - 14vw),var(--dy,0px)) scale(.74)}
+#in{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;--u:calc(min(40cqh,15cqw) * var(--s));--px:max(0px,calc(var(--u) * .26 + var(--bw,0) * 1vw));--py:max(0px,calc(var(--u) * .2 + var(--bh,0) * 1vh));max-width:100%;transform:translate(var(--dx,0px),var(--dy,0px));transition:transform 1.2s var(--ease);will-change:transform}
+#in.anim{animation:enter 1.2s var(--ease)}
+@keyframes enter{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+#wrap.flash #display{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.1}}
+
+/* bingkai: lapisan terpisah di belakang angka, bisa diatur ukuran dan posisinya (tanpa blur) */
+#in::before{content:"";position:absolute;z-index:-1;inset:calc(var(--py) * -1) calc(var(--px) * -1);background:var(--fb,transparent);transform:translate(calc(var(--fx,0) * 1vw),calc(var(--fy,0) * 1vh));pointer-events:none;border-radius:0}
+body[data-f=none] #in::before{display:none}
+body[data-f=line] #in::before{border:2px solid var(--fg);border-radius:28px}
+body[data-f=glass] #in::before{border:1px solid rgba(255,255,255,.45);border-radius:40px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.1)}
+body[data-f=gold] #in::before{border:3px double #d4af37;border-radius:14px;box-shadow:0 0 0 6px rgba(212,175,55,.15)}
+
+/* angka */
+#display{display:flex;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:default}
+body[data-m=tm] #display{cursor:pointer}
+#display.txt{font-size:var(--u);line-height:1;font-weight:500;transition:opacity .6s,color 1s var(--ease),background-color 1s var(--ease)}
+body[data-fn=ioslock] #display.txt{font-weight:200;letter-spacing:-.03em}
+body[data-t=ios] #display.txt{font-weight:300;letter-spacing:-.02em}
+body[data-t=neon] #display.txt{text-shadow:0 0 .08em currentColor,0 0 .25em currentColor}
+#display.seven{gap:.06em}
+#display.seven svg{height:var(--u);width:auto;display:block}
+#display .on{fill:var(--fg)}
+#display .off{fill:var(--fg);opacity:.08}
+.card{position:relative;width:calc(var(--u)*.62);height:var(--u);perspective:800px;margin:0 .02em}
+.half,.flap{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--card);backface-visibility:hidden}
+.top,.flap.t{top:0;border-radius:.12em .12em 0 0}
+.bottom,.flap.b{top:50%;border-radius:0 0 .12em .12em}
+.flap{z-index:2}
+.flap.t{transform-origin:50% 100%}
+.flap.b{transform-origin:50% 0;transform:rotateX(90deg)}
+.half span,.flap span{position:absolute;left:0;right:0;text-align:center;font-size:var(--u);line-height:var(--u);height:var(--u);color:var(--fg)}
+.top span,.flap.t span{top:0}
+.bottom span,.flap.b span{top:calc(var(--u)*-.5)}
+.card::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--bg);transform:translateY(-1px);z-index:3}
+.sep{width:.3em;text-align:center;font-size:var(--u);line-height:var(--u);height:var(--u);color:var(--fg)}
+#analog svg{width:calc(min(70cqh,70cqw) * var(--s));height:auto;display:block}
+#ampm{font-size:calc(var(--u)*.08);letter-spacing:.2em;opacity:.7;margin-top:.5em}
+#date{font-size:calc(var(--u)*.1);margin-top:.6em;opacity:.85;text-align:center;direction:rtl}
+#hint{font-size:.85rem;opacity:.55;margin-top:.8em}
+#swp{display:flex;flex-direction:column;align-items:center;gap:.4em;margin-top:.4em}
+#ms{font-size:calc(var(--u)*.12);opacity:.6;font-variant-numeric:tabular-nums}
+#laps{list-style:none;max-height:20cqh;overflow:auto;font-size:.95rem;opacity:.85;text-align:center;font-variant-numeric:tabular-nums}
+#laps li{animation:enter .5s var(--ease)}
+
+/* kaca tanpa blur: transparansi lebih pekat, sorotan tipis di tepi */
+.gl{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.1),0 10px 30px rgba(0,0,0,.25)}
+.ib{width:48px;height:48px;border-radius:50%;border:none;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;transition:transform .5s var(--ease),background .8s var(--ease),color 1s var(--ease)}
+.ib:active{transform:scale(.86)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.on{background:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.ib:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* menu kanan (mode) */
+#bar{position:fixed;right:16px;top:50%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:32px;color:var(--fg);opacity:0;pointer-events:none;transform:translate(calc(100% + 40px),-50%);transition:transform .7s var(--ease),opacity .5s var(--ease)}
+body.menu:not(.pOpen) #bar{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+
+/* menu kiri (stopwatch & timer) */
+#ctl{position:fixed;left:16px;top:50%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:32px;color:var(--fg);opacity:0;pointer-events:none;transform:translate(calc(-100% - 40px),-50%);transition:transform .7s var(--ease),opacity .5s var(--ease)}
+body[data-m=sw].menu:not(.pOpen) #ctl,body[data-m=tm].menu:not(.pOpen) #ctl{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+
+/* panel pengaturan (tanpa blur, transparansi lebih pekat) */
+#panel{position:fixed;top:12px;right:12px;bottom:12px;width:min(360px,92vw);border-radius:34px;padding:14px 12px 18px;overflow:auto;color:#fff;background:rgba(28,28,32,.86);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 20px 50px rgba(0,0,0,.35);transform:translateX(calc(100% + 40px));transition:transform 1.2s var(--ease);will-change:transform;z-index:10;font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body.pOpen #panel{transform:none}
+
+.ph{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 12px}
+.ph b{font-size:18px;font-weight:600}
+.done{background:rgba(255,255,255,.2);border:none;color:#fff;font:600 14px -apple-system,system-ui,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer}
+.grp{background:rgba(255,255,255,.1);border-radius:22px;margin-bottom:12px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;min-height:46px;border-bottom:1px solid rgba(255,255,255,.1);cursor:pointer}
+.r:last-child{border-bottom:none}
+.r select{appearance:none;-webkit-appearance:none;background:transparent;border:none;color:#7fb8ff;font:inherit;text-align:right;max-width:60%;cursor:pointer;pointer-events:none}
+.r select option{color:#000}
+.r input[type=range]{width:55%;accent-color:#0a84ff}
+.r input[type=time]{background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:12px;padding:6px 10px;font:inherit;color-scheme:dark}
+.r input[type=color]{width:48px;height:30px;border-radius:15px;overflow:hidden;border:2px solid rgba(255,255,255,.35);padding:0;background:none;pointer-events:none}
+.r input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.r input[type=color]::-webkit-color-swatch{border:none;border-radius:12px}
+.tg{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.45);position:relative;cursor:pointer;transition:background .6s var(--ease);flex:none}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .6s var(--ease)}
+.tg:checked{background:#34c759}
+.tg:checked::after{transform:translateX(20px)}
+.lk{background:none;border:none;color:#7fb8ff;font:inherit;cursor:pointer;margin-left:10px}
+.lk.red{color:#ff6961}
+.lk.warn{color:#fff;background:#ff3b30;border-radius:999px;padding:4px 12px;margin-left:0}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font:600 20px -apple-system,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.stp button:active{background:rgba(255,255,255,.35)}
+.stp b{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.empty{font-size:14px;opacity:.6;padding:12px 14px}
+#alarmList .r>span{display:flex;align-items:center;gap:12px}
+#alarmList .lk{margin:0;padding:0;line-height:1;display:inline-flex;align-items:center}
+
+#tabs{position:relative;display:flex;gap:3px;padding:3px;margin:0 2px 12px;border-radius:14px;background:rgba(255,255,255,.12)}
+.tb{flex:1;position:relative;z-index:1;font:600 13px -apple-system,system-ui,sans-serif;color:#fff;background:transparent;border:none;border-radius:11px;padding:8px 2px;cursor:pointer}
+.ind{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:11px;background:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:left .45s cubic-bezier(.34,1.56,.64,1),width .45s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.sec[hidden]{display:none!important}
+.sec.pan{animation:pan .9s var(--ease)}
+.sec.panL{animation:panL .9s var(--ease)}
+@keyframes pan{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes panL{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+
+/* dropdown & color picker inline: buka dan tutup perlahan */
+#ddl,#cps{display:block;max-height:0;opacity:0;overflow:hidden;margin:0 8px;padding:0 8px;border-radius:18px;background:rgba(255,255,255,.08);font:16px -apple-system,system-ui,sans-serif;transition:max-height .8s var(--ease),opacity .8s var(--ease),padding .8s var(--ease),margin .8s var(--ease)}
+#ddl.show,#cps.show{max-height:70vh;opacity:1;margin:4px 8px 10px;padding:8px;overflow:auto}
+#ddl .gh{color:rgba(255,255,255,.55);padding:12px 14px 6px;font-size:13px;font-weight:600}
+#ddl .it{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-radius:16px;cursor:pointer;transition:background .4s var(--ease)}
+#ddl .it:active{background:rgba(255,255,255,.14)}
+#ddl .it.cur{color:#7fb8ff;font-weight:600}
+#ddl .it svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+#ddl .it.cur svg{opacity:1}
+#cps{padding:0 12px}
+#cps.show{padding:12px 12px 16px}
+.cph{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;margin-bottom:12px}
+.cph button{background:none;border:none;color:#7fb8ff;font:inherit;font-size:16px;cursor:pointer;padding:4px}
+.cph .ok{font-weight:700}
+#cpsv{position:relative;border-radius:18px;overflow:hidden;touch-action:none;cursor:crosshair;aspect-ratio:3/2}
+#cpc{width:100%;height:100%;display:block}
+#cpm{position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.4);transform:translate(-50%,-50%);pointer-events:none}
+#cpHue{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:999px;margin-top:18px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);outline:none}
+#cpHue::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);border:none}
+#cpHue::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:none}
+#cprow{display:flex;align-items:center;gap:12px;margin-top:16px}
+#cpPrev{width:52px;height:52px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.3)}
+#cpHex{flex:1;min-width:0;font:inherit;font-size:17px;font-variant-numeric:tabular-nums;text-transform:uppercase;color:#fff;background:rgba(255,255,255,.12);border:none;border-radius:14px;padding:12px 14px;letter-spacing:.04em}
+
+/* popup atur timer (tanpa blur) */
+#popwrap{position:fixed;inset:0;background:rgba(10,10,14,.5);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1s var(--ease);z-index:20}
+#popwrap.open{opacity:1;pointer-events:auto}
+#pop{width:min(340px,90vw);border-radius:32px;padding:22px 20px;color:#fff;background:rgba(28,28,32,.92);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 20px 50px rgba(0,0,0,.35);transform:scale(.88);transition:transform 1.1s var(--ease);font:15px -apple-system,system-ui,sans-serif}
+#popwrap.open #pop{transform:none}
+#pop h3{text-align:center;font-size:17px;font-weight:600;margin-bottom:14px}
+#tin{display:flex;gap:.4em;align-items:center;justify-content:center}
+#tin input{width:4.4em;font:inherit;font-size:1.5rem;text-align:center;background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:16px;padding:.35em;font-variant-numeric:tabular-nums}
+#tin span{font-size:1.4rem;opacity:.7}
+#pre{display:flex;gap:.4em;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.pill{font:inherit;font-size:.85rem;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:.4em .95em;cursor:pointer}
+.pb{display:flex;gap:10px;margin-top:18px}
+.pb button{flex:1;font:600 15px -apple-system,system-ui,sans-serif;border:none;border-radius:16px;padding:12px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.pb .ok{background:#0a84ff}
+
+*:focus,*:focus-visible{outline:none!important}
+button,select,input{-webkit-tap-highlight-color:transparent}
+#display.txt,#ampm,#date{text-shadow:var(--sh,none)}
+body[data-t=d3] .half,body[data-t=d3] .flap{background:linear-gradient(180deg,#3a3e48,#22252c)}
+body[data-t=d3] .card{filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+body[data-t=emboss] .half,body[data-t=emboss] .flap{box-shadow:inset 1px 1px 2px rgba(255,255,255,.08),inset -2px -2px 4px #000}
+
+/* tema kaca cair (mengacu pada gambar: latar biru, angka gradasi putih-biru, bingkai kaca) */
+body[data-t=glass] #display.txt{filter:drop-shadow(0 0 .03em rgba(255,255,255,.55))}
+body[data-t=glass] .half,body[data-t=glass] .flap{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4)}
+body[data-t=glass] #ampm,body[data-t=glass] #date{color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+body.fgGrad #display.txt,body.fgGrad #display .half span,body.fgGrad #display .flap span,body.fgGrad #display .sep,body.fgGrad #ampm,body.fgGrad #date,body.fgGrad #ms{background:var(--fgG);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+</style>
+</head>
+<body data-t="klasik" data-m="clock">
+<div id="bg"></div>
+<div id="ov"></div>
+<div id="scan"></div>
+<div id="dimov"></div>
+
+<div id="wrap">
+  <div id="in">
+    <div id="display"></div>
+    <div id="analog" hidden></div>
+    <div id="ampm"></div>
+    <div id="date"></div>
+    <div id="hint" hidden>Ketuk angka untuk mengatur waktu</div>
+
+    <section id="swp" hidden>
+      <div id="ms">.00</div>
+      <ol id="laps"></ol>
+    </section>
+  </div>
+</div>
+
+<nav id="bar" class="gl">
+  <button class="ib" data-m="clock" title="Jam" aria-label="Jam"></button>
+  <button class="ib" data-m="sw" title="Stopwatch" aria-label="Stopwatch"></button>
+  <button class="ib" data-m="tm" title="Timer" aria-label="Timer"></button>
+  <button class="ib" id="bSet" title="Pengaturan" aria-label="Pengaturan"></button>
+  <button class="ib" id="bFull" title="Layar penuh" aria-label="Layar penuh"></button>
+</nav>
+
+<nav id="ctl" class="gl">
+  <button class="ib" id="ctlStart" title="Mulai" aria-label="Mulai"></button>
+  <button class="ib" id="ctlLap" title="Putaran" aria-label="Putaran"></button>
+  <button class="ib" id="ctlReset" title="Reset" aria-label="Reset"></button>
+</nav>
+
+<div id="panel">
+  <div class="ph"><b>Pengaturan</b><button class="done" id="pX">Selesai</button></div>
+  <nav id="tabs"><span class="ind"></span>
+    <button class="tb" data-tab="Tampilan">Tampilan</button>
+    <button class="tb" data-tab="Huruf">Huruf</button>
+    <button class="tb" data-tab="Warna">Warna</button>
+    <button class="tb" data-tab="Posisi">Posisi</button>
+    <button class="tb" data-tab="Tentang">Tentang</button>
+  </nav>
+
+  <section class="sec" data-sec="Tampilan">
+    <div class="grp">
+      <div class="r"><span>Tema</span><select id="sT">
+        <option value="klasik">Default</option><option value="flip">Flip</option>
+        <option value="analog">Analog</option><option value="ios">iOS</option>
+        <option value="neon">Neon</option><option value="retro">Retro</option>
+        <option value="d3">3D</option><option value="emboss">Embos</option><option value="glass">Kaca cair</option><option value="islami">Islami</option>
+      </select></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Format 24 jam</span><input type="checkbox" class="tg" id="s24"></div>
+      <div class="r"><span>Detik</span><input type="checkbox" class="tg" id="sSec"></div>
+      <div class="r"><span>Tanggal</span><input type="checkbox" class="tg" id="sDate"></div>
+      <div class="r"><span>Layar tetap menyala</span><input type="checkbox" class="tg" id="sWake"></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Mode redup malam</span><input type="checkbox" class="tg" id="sDim"></div>
+      <div class="r"><span>Dari jam</span><select id="sDimF"></select></div>
+      <div class="r"><span>Sampai jam</span><select id="sDimT"></select></div>
+      <div class="r"><span>Kegelapan redup</span><input type="range" id="sDimA" min="20" max="90"></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Alarm</span><button class="lk" id="alAdd">+ Tambah alarm</button></div>
+      <div id="alarmList"></div>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="Huruf" hidden>
+    <div class="grp">
+      <div class="r"><span>Font</span><select id="sF">
+        <optgroup label="Umum">
+          <option value="auto">Sesuai tema</option><option value="sys">Sistem</option>
+          <option value="serif">Serif</option><option value="mono">Space Mono</option><option value="ioslock">iOS Lockscreen</option>
+        </optgroup>
+        <optgroup label="Digital">
+          <option value="seven">Seven-segment</option><option value="orb">Orbitron</option>
+          <option value="lcd">Share Tech Mono</option><option value="pixel">Silkscreen</option>
+        </optgroup>
+        <optgroup label="Arab">
+          <option value="amiri">Amiri</option><option value="lateef">Lateef</option>
+          <option value="schr">Scheherazade New</option><option value="naskh">Noto Naskh Arabic</option>
+          <option value="cairo">Cairo</option><option value="reem">Reem Kufi</option>
+          <option value="lal">Lalezar</option><option value="aref">Aref Ruqaa</option>
+          <option value="vazir">Vazirmatn</option><option value="messiri">El Messiri</option>
+          <option value="tajawal">Tajawal</option>
+        </optgroup>
+      </select></div>
+      <div class="r"><span>Ukuran</span><input type="range" id="sS" min="50" max="300"></div>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="Warna" hidden>
+    <div class="grp">
+      <div class="r"><span>Bingkai</span><select id="sB">
+        <option value="none">Tidak ada</option><option value="line">Garis</option>
+        <option value="glass">Kaca</option><option value="gold">Emas</option>
+      </select></div>
+      <div class="r"><span>Warna bingkai</span><input type="color" id="sBC"></div>
+      <div class="r"><span>Transparansi bingkai</span><input type="range" id="sBA" min="0" max="100"></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Lebar bingkai</span><span class="stp"><button data-k="bw" data-d="-1">−</button><b id="vBw">0</b><button data-k="bw" data-d="1">+</button></span></div>
+      <div class="r"><span>Tinggi bingkai</span><span class="stp"><button data-k="bh" data-d="-1">−</button><b id="vBh">0</b><button data-k="bh" data-d="1">+</button></span></div>
+      <div class="r"><span>Reset bingkai</span><button class="lk red" id="bRstF">Reset</button></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Gradasi latar</span><input type="checkbox" class="tg" id="sGr"></div>
+      <div class="r"><span>Warna latar</span><input type="color" id="sC"></div>
+      <div class="r"><span>Warna latar 2</span><input type="color" id="sC2"></div>
+      <div class="r"><span>Mode gradasi</span><select id="sGm">
+        <option value="linear">Linear</option><option value="diagonal">Diagonal</option>
+        <option value="radial">Radial</option><option value="conic">Conic</option><option value="wave">Gelombang</option>
+      </select></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Gradasi jam</span><input type="checkbox" class="tg" id="sFgG"></div>
+      <div class="r"><span>Warna jam</span><input type="color" id="sFg"></div>
+      <div class="r"><span>Warna jam 2</span><input type="color" id="sFg2"></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Gambar latar</span><span><button class="lk" id="bUp">Unggah</button><button class="lk red" id="bDel">Hapus</button></span></div>
+      <div class="r"><span>Kegelapan gambar</span><input type="range" id="sO" min="0" max="90"></div>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="Posisi" hidden>
+    <div class="grp">
+      <div class="r"><span>Geser jam kiri/kanan</span><span class="stp"><button data-k="px" data-d="-1">−</button><b id="vPx">0</b><button data-k="px" data-d="1">+</button></span></div>
+      <div class="r"><span>Geser jam atas/bawah</span><span class="stp"><button data-k="py" data-d="-1">−</button><b id="vPy">0</b><button data-k="py" data-d="1">+</button></span></div>
+      <div class="r"><span>Geser bingkai kiri/kanan</span><span class="stp"><button data-k="fx" data-d="-1">−</button><b id="vFx">0</b><button data-k="fx" data-d="1">+</button></span></div>
+      <div class="r"><span>Geser bingkai atas/bawah</span><span class="stp"><button data-k="fy" data-d="-1">−</button><b id="vFy">0</b><button data-k="fy" data-d="1">+</button></span></div>
+    </div>
+    <div class="grp">
+      <div class="r"><span>Reset posisi & ukuran jam</span><button class="lk red" id="bRst">Reset</button></div>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="Tentang" hidden>
+    <div class="grp">
+      <div class="r"><span>Nama aplikasi</span><span>FS Clock</span></div>
+      <div class="r"><span>Versi</span><span id="ver"></span></div>
+      <div class="r"><span>Developer</span><span>LP Tech</span></div>
+      <div class="r"><span>Mode offline</span><span id="offStat">Memeriksa...</span></div>
+    </div>
+  </section>
+</div>
+
+<div id="popwrap">
+  <div id="pop">
+    <h3>Atur Timer</h3>
+    <div id="tin">
+      <input type="number" id="pH" min="0" max="99" inputmode="numeric" aria-label="Jam">
+      <span>:</span>
+      <input type="number" id="pM" min="0" max="99" inputmode="numeric" aria-label="Menit">
+      <span>:</span>
+      <input type="number" id="pS" min="0" max="99" inputmode="numeric" aria-label="Detik">
+    </div>
+    <div id="pre">
+      <button class="pill" data-p="1">1 mnt</button>
+      <button class="pill" data-p="5">5 mnt</button>
+      <button class="pill" data-p="10">10 mnt</button>
+      <button class="pill" data-p="25">25 mnt</button>
+    </div>
+    <div class="pb"><button id="pCancel">Batal</button><button class="ok" id="pOk">Atur</button></div>
+  </div>
+</div>
+
+<div id="ddl"></div>
+<div id="cps">
+  <div class="cph"><button id="cpCancel">Batal</button><span>Warna</span><button class="ok" id="cpOk">Selesai</button></div>
+  <div id="cpsv"><canvas id="cpc" width="600" height="400"></canvas><div id="cpm"></div></div>
+  <input type="range" id="cpHue" min="0" max="360" step="1" aria-label="Rona">
+  <div id="cprow"><div id="cpPrev"></div><input id="cpHex" maxlength="7" spellcheck="false" aria-label="Kode warna"></div>
+</div>
+<input type="file" id="fi" accept="image/*" hidden>
+
+<script>
+const APP_VER = '2.2.6';
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const D = $('#display');
+const I = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  sw: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6"/>',
+  tm: '<path d="M9 2h6M12 14l3-3"/><circle cx="12" cy="13" r="8"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  play: '<path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'
+};
+const put = (sel, k) => { $(sel).innerHTML = `<svg viewBox="0 0 24 24">${I[k]}</svg>`; };
+put('button[data-m=clock]', 'clock'); put('button[data-m=sw]', 'sw'); put('button[data-m=tm]', 'tm');
+put('#bSet', 'set'); put('#bFull', 'full'); put('#ctlLap', 'flag'); put('#ctlReset', 'reset');
+$('#ver').textContent = APP_VER;
+
+/* ---------- konfirmasi hapus / reset (tanpa dialog browser) ---------- */
+function cancelAsk(btn) {
+  if (!btn.dataset.ask) return;
+  btn.textContent = btn.dataset.orig;
+  delete btn.dataset.ask;
+  btn.classList.remove('warn');
+}
+function confirmAct(btn, label, fn) {
+  if (btn.dataset.ask) { clearTimeout(+btn.dataset.t); cancelAsk(btn); fn(); return; }
+  btn.dataset.ask = '1';
+  btn.dataset.orig = btn.textContent;
+  btn.textContent = label;
+  btn.classList.add('warn');
+  btn.dataset.t = String(setTimeout(() => cancelAsk(btn), 4000));
+}
+
+/* ---------- font & pengaturan ---------- */
+const FD = {klasik:'sys', flip:'sys', analog:'sys', ios:'sys', neon:'orb', retro:'lcd', glass:'ioslock', d3:'sys', emboss:'sys'};
+const FO = {
+  sys:'system-ui,sans-serif', ioslock:'Inter,-apple-system,"SF Pro Display",system-ui,sans-serif', serif:'Georgia,serif', mono:'"Space Mono",monospace', seven:'system-ui,sans-serif',
+  orb:'Orbitron,sans-serif', lcd:'"Share Tech Mono",monospace', pixel:'Silkscreen,monospace',
+  amiri:'Amiri,serif', lateef:'Lateef,serif', schr:'"Scheherazade New",serif', naskh:'"Noto Naskh Arabic",serif',
+  cairo:'Cairo,sans-serif', reem:'"Reem Kufi",sans-serif', lal:'Lalezar,sans-serif', aref:'"Aref Ruqaa",serif',
+  vazir:'Vazirmatn,sans-serif', messiri:'"El Messiri",sans-serif', tajawal:'Tajawal,sans-serif'
+};
+const ARAB = new Set(['amiri','lateef','schr','naskh','cairo','reem','lal','aref','vazir','messiri','tajawal']);
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const PG_D = ['أحد','سڠين','سلاسا','ربو','كميس','جمعة','ستو'];
+const PG_M = ['جنواري','فبروري','مارت','اڤريل','مي','جوني','جولي','اڬوستوس','سڤتمبر','اوكتوبر','نوفمبر','ديسمبر'];
+const S = {
+  t:'klasik', h24:true, sec:true, date:true, font:'auto', scale:100, bgc:'', img:'', ov:40,
+  frame:'none', bfc:'#ffffff', bfa:12, bw:0, bh:0, fx:0, fy:0,
+  grad:false, bg2:'#1c3d5a', fgc:'', fg2:'#7fb8ff', fgG:false, gm:'linear', px:0, py:0,
+  wake:false, dim:false, dimF:22, dimT:6, dimA:50, als:[]
+};
+try { Object.assign(S, JSON.parse(localStorage.getItem('jam6') || '{}')); } catch (e) {}
+/* migrasi dari versi 2.1.x: satu alarm lama dipindah ke daftar */
+if (S.al !== undefined) { if (S.al && S.aT && !S.als.length) S.als.push({t:S.aT, on:true}); delete S.al; delete S.aT; }
+const save = () => { try { localStorage.setItem('jam6', JSON.stringify(S)); } catch (e) {} };
+const PRESET = {
+  klasik: {bg:'#000000', frame:'none', font:'auto'},
+  flip: {bg:'#000000', frame:'none', font:'auto'},
+  analog: {bg:'#f3efe4', frame:'none', font:'auto'},
+  ios: {bg:'#f2f2f7', frame:'none', font:'auto'},
+  neon: {bg:'#0a0014', frame:'line', font:'orb'},
+  retro: {bg:'#1e1206', frame:'gold', font:'lcd'},
+  d3: {bg:'#111318', frame:'none', font:'auto'},
+  emboss: {bg:'#1b1b1f', frame:'none', font:'auto'},
+  glass: {bg:'#0a3d91', bg2:'#4a9bff', grad:true, gm:'linear', frame:'glass', font:'ioslock', fgG:true, fg2:'#6cb4ff'},
+  islami: {bg:'#0c2a1e', bg2:'#06170f', grad:true, gm:'linear', frame:'gold', font:'amiri'}
+};
+function applyPreset(t) {
+  const p = PRESET[t];
+  S.t = t; S.bgc = p.bg; S.grad = !!p.grad; S.bg2 = p.bg2 || S.bg2; S.gm = p.gm || S.gm;
+  S.frame = p.frame; S.font = p.font; S.img = ''; S.fgc = ''; S.fgG = !!p.fgG; S.fg2 = p.fg2 || S.fg2;
+  applyAll(); syncPanel();
+}
+function gradStr(m, a, b) {
+  return {
+    linear: `linear-gradient(180deg,${a},${b})`,
+    diagonal: `linear-gradient(135deg,${a},${b})`,
+    radial: `radial-gradient(circle,${a},${b})`,
+    conic: `conic-gradient(${a},${b},${a})`,
+    wave: `linear-gradient(90deg,${a},${b},${a})`
+  }[m] || `linear-gradient(180deg,${a},${b})`;
+}
+const hexA = (h, p) => h + Math.round(p / 100 * 255).toString(16).padStart(2, '0');
+const effFont = () => S.font === 'auto' ? FD[S.t] : S.font;
+const disp = c => (ARAB.has(effFont()) && /\d/.test(c)) ? AR[c] : c;
+
+/* ---------- seven-segment ---------- */
+const SEG = {0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'};
+const GEO = {a:['h',4,10,30], g:['h',32,10,30], d:['h',60,10,30], f:['v',5,4,32], b:['v',35,4,32], e:['v',5,32,60], c:['v',35,32,60]};
+function poly(s) {
+  const [t, p, a, b] = GEO[s], w = 4;
+  if (t === 'h') return `${a},${p} ${a+w},${p-w} ${b-w},${p-w} ${b},${p} ${b-w},${p+w} ${a+w},${p+w}`;
+  return `${p},${a} ${p+w},${a+w} ${p+w},${b-w} ${p},${b} ${p-w},${b-w} ${p-w},${a+w}`;
+}
+const seg7 = c => `<svg viewBox="0 0 40 64">${Object.keys(GEO).map(s =>
+  `<polygon points="${poly(s)}" class="${SEG[c].includes(s) ? 'on' : 'off'}"/>`).join('')}</svg>`;
+const COLON = '<svg viewBox="0 0 10 64"><circle cx="5" cy="20" r="3" class="on"/><circle cx="5" cy="44" r="3" class="on"/></svg>';
+
+/* ---------- angka: flip, seven-segment, atau teks (DOM hanya ditulis saat berubah) ---------- */
+function show(str) {
+  if (effFont() === 'seven' && S.t !== 'flip') {
+    if (D.dataset.m !== 'seven' || D.dataset.s !== str) {
+      D.dataset.m = 'seven'; D.dataset.s = str; D.className = 'seven';
+      D.innerHTML = [...str].map(c => /\d/.test(c) ? seg7(c) : c === ':' ? COLON : '').join('');
+    }
+    return;
+  }
+  if (S.t !== 'flip') {
+    if (D.dataset.m !== 'text') { D.dataset.m = 'text'; D.innerHTML = ''; }
+    if (D.className !== 'txt') D.className = 'txt';
+    const txt = [...str].map(disp).join('');
+    if (D.textContent !== txt) D.textContent = txt;
+    return;
+  }
+  if (D.className !== '') D.className = '';
+  const sig = str.replace(/\d/g, '0');
+  if (D.dataset.m !== 'flip' || D.dataset.sig !== sig) {
+    D.dataset.m = 'flip'; D.dataset.sig = sig; D.innerHTML = '';
+    [...str].forEach(c => {
+      const el = document.createElement('div');
+      if (/\d/.test(c)) {
+        el.className = 'card'; el.dataset.v = c;
+        el.innerHTML = `<div class="half top"><span>${disp(c)}</span></div><div class="half bottom"><span>${disp(c)}</span></div>` +
+          `<div class="flap t"><span>${disp(c)}</span></div><div class="flap b"><span>${disp(c)}</span></div>`;
+      } else { el.className = 'sep'; el.textContent = c; }
+      D.appendChild(el);
+    });
+    return;
+  }
+  [...str].forEach((c, i) => { const k = D.children[i]; if (/\d/.test(c) && k.dataset.v !== c) flip(k, c); });
+}
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+function flip(k, c) {
+  const old = k.dataset.v; k.dataset.v = c;
+  k.getAnimations().forEach(a => a.cancel());
+  k.querySelector('.top span').textContent = disp(c);
+  k.querySelector('.bottom span').textContent = disp(old);
+  k.querySelector('.flap.t span').textContent = disp(old);
+  k.querySelector('.flap.b span').textContent = disp(c);
+  k.querySelector('.flap.t').animate([{transform:'rotateX(0deg)'},{transform:'rotateX(-90deg)'}],
+    {duration:1000, easing:EASE, fill:'forwards'}).onfinish = () => {
+      k.querySelector('.bottom span').textContent = disp(c);
+      k.querySelector('.flap.b').animate([{transform:'rotateX(90deg)'},{transform:'rotateX(0deg)'}],
+        {duration:1000, easing:EASE, fill:'forwards'});
+    };
+}
+function buildAnalog() {
+  let ticks = '';
+  for (let i = 0; i < 60; i++)
+    ticks += `<line x1="100" y1="7" x2="100" y2="${i % 5 ? 14 : 22}" stroke="var(--fg)" stroke-width="${i % 5 ? 1 : 3}" transform="rotate(${i*6} 100 100)"/>`;
+  $('#analog').innerHTML = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="none" stroke="var(--fg)" stroke-width="3"/>${ticks}
+    <g id="ah"><line x1="100" y1="100" x2="100" y2="48" stroke="var(--fg)" stroke-width="7" stroke-linecap="round"/></g>
+    <g id="am"><line x1="100" y1="100" x2="100" y2="28" stroke="var(--fg)" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="as"><line x1="100" y1="118" x2="100" y2="20" stroke="#e33" stroke-width="2"/></g>
+    <circle cx="100" cy="100" r="4" fill="var(--fg)"/></svg>`;
+}
+buildAnalog();
+function moveHands(d) {
+  const s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
+  $('#ah').setAttribute('transform', `rotate(${h*30} 100 100)`);
+  $('#am').setAttribute('transform', `rotate(${m*6} 100 100)`);
+  $('#as').setAttribute('transform', `rotate(${s*6} 100 100)`);
+}
+
+/* ---------- mode ---------- */
+let mode = 'clock', alarm = 0, hideT = 0, AC = null, dimNow = -1;
+const fired = new Set();
+let sw = {run:false, start:0, acc:0};
+let tm = {total:300000, rem:300000, end:0, run:false};
+const hms = sec => pad(Math.floor(sec/3600)) + ':' + pad(Math.floor(sec%3600/60)) + ':' + pad(sec%60);
+function setFlash(on) { const w = $('#wrap'); if (w.classList.contains('flash') !== on) w.classList.toggle('flash', on); }
+
+function layout() {
+  const an = mode === 'clock' && S.t === 'analog';
+  D.hidden = an; $('#analog').hidden = !an;
+  $('#hint').hidden = mode !== 'tm' || tm.run;
+}
+function tickClock() {
+  if (mode !== 'clock') return;
+  const d = new Date();
+  let h = d.getHours(); const ap = h < 12 ? 'AM' : 'PM';
+  if (!S.h24) h = h % 12 || 12;
+  let s = pad(h) + ':' + pad(d.getMinutes());
+  if (S.sec) s += ':' + pad(d.getSeconds());
+  if (S.t === 'analog') moveHands(d); else show(s);
+  const ampm = S.h24 ? '' : ap;
+  if ($('#ampm').textContent !== ampm) $('#ampm').textContent = ampm;
+  let t = '';
+  if (S.date) {
+    if (ARAB.has(effFont())) t = `${PG_D[d.getDay()]}، ${d.getDate()} ${PG_M[d.getMonth()]} ${d.getFullYear()}`.replace(/\d/g, x => AR[x]);
+    else t = d.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  }
+  if ($('#date').textContent !== t) $('#date').textContent = t;
+  setFlash(!!alarm);
+}
+function swElapsed() { return sw.acc + (sw.run ? Date.now() - sw.start : 0); }
+function tickSw() {
+  if (mode !== 'sw') return;
+  const ms = swElapsed();
+  show(hms(Math.floor(ms/1000)));
+  const msTxt = '.' + pad(Math.floor(ms % 1000 / 10));
+  if ($('#ms').textContent !== msTxt) $('#ms').textContent = msTxt;
+}
+function tickTm() {
+  if (mode !== 'tm') return;
+  if (tm.run) {
+    tm.rem = Math.max(0, tm.end - Date.now());
+    if (tm.rem === 0) { tm.run = false; ring(); updateCtl(); layout(); }
+  }
+  show(hms(Math.ceil(tm.rem / 1000)));
+  setFlash(!!alarm);
+}
+function updateCtl() {
+  const running = mode === 'sw' ? sw.run : tm.run;
+  put('#ctlStart', running ? 'pause' : 'play');
+  $('#ctlStart').title = $('#ctlStart').ariaLabel = running ? 'Jeda' : 'Mulai';
+}
+function setMode(m) {
+  mode = m;
+  document.body.dataset.m = m;
+  $('#swp').hidden = m !== 'sw';
+  $('#ctlLap').hidden = m !== 'sw';
+  document.querySelectorAll('[data-m]').forEach(b => { if (b.tagName === 'BUTTON') b.classList.toggle('on', b.dataset.m === m); });
+  const i = $('#in'); i.classList.remove('anim'); void i.offsetWidth; i.classList.add('anim');
+  updateCtl(); layout(); tickClock(); tickSw(); tickTm();
+}
+
+/* ---------- stopwatch ---------- */
+function toggleSw() {
+  unlock();
+  if (sw.run) { sw.acc += Date.now() - sw.start; sw.run = false; }
+  else { sw.start = Date.now(); sw.run = true; }
+}
+function resetSw() { sw = {run:false, start:0, acc:0}; $('#laps').innerHTML = ''; tickSw(); }
+function lapSw() {
+  if (!sw.run) return;
+  const ms = swElapsed(), li = document.createElement('li');
+  li.textContent = `Putaran ${$('#laps').children.length + 1}: ${hms(Math.floor(ms/1000))}.${pad(Math.floor(ms%1000/10))}`;
+  $('#laps').prepend(li);
+}
+
+/* ---------- timer ---------- */
+function toggleTm() {
+  unlock();
+  if (tm.run) { tm.rem = Math.max(0, tm.end - Date.now()); tm.run = false; }
+  else {
+    stopRing();
+    if (tm.rem <= 0) tm.rem = tm.total;
+    if (tm.rem <= 0) return;
+    tm.end = Date.now() + tm.rem; tm.run = true;
+  }
+  layout();
+}
+function resetTm() { stopRing(); tm.run = false; tm.rem = tm.total; layout(); }
+function openPop() {
+  const t = Math.round(tm.total / 1000);
+  $('#pH').value = Math.floor(t / 3600); $('#pM').value = Math.floor(t % 3600 / 60); $('#pS').value = t % 60;
+  $('#popwrap').classList.add('open');
+}
+function closePop() { $('#popwrap').classList.remove('open'); }
+function okPop() {
+  const v = id => Math.min(99, Math.max(0, +$(id).value || 0));
+  tm.total = (v('#pH') * 3600 + v('#pM') * 60 + v('#pS')) * 1000;
+  if (!tm.run) tm.rem = tm.total;
+  closePop(); tickTm();
+}
+
+/* ---------- bunyi & alarm ---------- */
+function unlock() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+function beep() {
+  if (!AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'square'; o.frequency.value = 880;
+    o.connect(g); g.connect(AC.destination);
+    g.gain.setValueAtTime(.3, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + .6);
+    o.start(); o.stop(AC.currentTime + .6);
+  } catch (e) {}
+}
+function ring() { if (alarm) return; beep(); alarm = setInterval(beep, 1000); navigator.vibrate?.([400,200,400,200,400]); }
+function stopRing() { if (!alarm) return; clearInterval(alarm); alarm = 0; navigator.vibrate?.(0); setFlash(false); }
+function checkAlarm(d) {
+  if (!S.als.length) return;
+  const hm = pad(d.getHours()) + ':' + pad(d.getMinutes()), day = d.toDateString();
+  if (fired.size > 200) fired.clear();
+  for (const a of S.als) {
+    const key = a.t + '|' + day;
+    if (a.on && a.t === hm && !fired.has(key)) { fired.add(key); ring(); }
+  }
+}
+function renderAlarms() {
+  const list = $('#alarmList');
+  if (!S.als.length) { list.innerHTML = '<div class="empty">Belum ada alarm</div>'; return; }
+  list.innerHTML = S.als.map((a, i) =>
+    `<div class="r"><input type="time" class="al-t" data-i="${i}" value="${a.t}">` +
+    `<span><input type="checkbox" class="tg" data-i="${i}" ${a.on ? 'checked' : ''}> <button class="lk red" data-del="${i}">Hapus</button></span></div>`
+  ).join('');
+}
+$('#alAdd').onclick = () => { S.als.push({t:'07:00', on:true}); save(); renderAlarms(); };
+$('#alarmList').addEventListener('change', e => {
+  const i = +e.target.dataset.i, a = S.als[i]; if (!a) return;
+  if (e.target.classList.contains('al-t')) { if (e.target.value) a.t = e.target.value; }
+  else a.on = e.target.checked;
+  save();
+});
+$('#alarmList').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const i = +b.dataset.del;
+  confirmAct(b, 'Yakin hapus?', () => { S.als.splice(i, 1); save(); renderAlarms(); });
+});
+
+/* ---------- redup malam ---------- */
+function applyDim(d) {
+  const h = d.getHours();
+  let inW = S.dimF < S.dimT ? (h >= S.dimF && h < S.dimT) : (h >= S.dimF || h < S.dimT);
+  if (S.dimF === S.dimT) inW = false;
+  const want = S.dim && inW ? S.dimA / 100 : 0;
+  if (want !== dimNow) { dimNow = want; $('#dimov').style.opacity = want; }
+}
+
+/* ---------- layar tetap menyala ---------- */
+let wl = null;
+async function setWake(on) {
+  try {
+    if (on && !wl && 'wakeLock' in navigator) {
+      wl = await navigator.wakeLock.request('screen');
+      wl.addEventListener('release', () => { wl = null; });
+    } else if (!on && wl) { await wl.release(); wl = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.wake) setWake(true);
+});
+
+/* ---------- tampilan & background ---------- */
+function applyAll() {
+  document.body.dataset.t = S.t;
+  document.body.dataset.fn = effFont();
+  document.body.style.setProperty('--ff', FO[effFont()]);
+  document.documentElement.style.setProperty('--s', S.scale / 100);
+  $('#bg').style.backgroundImage = S.img ? `url("${S.img}")` : (S.grad ? gradStr(S.gm, S.bgc || '#000000', S.bg2) : '');
+  $('#bg').style.backgroundColor = S.grad ? '' : (S.bgc || '');
+  document.body.style.setProperty('--fg', S.fgc || '');
+  document.body.style.setProperty('--fg1', S.fgc || '#ffffff');
+  document.body.style.setProperty('--fg2', S.fg2);
+  document.body.style.setProperty('--fgG', gradStr(S.gm, S.fgc || '#ffffff', S.fg2));
+  document.body.style.setProperty('--dx', S.px + 'vw');
+  document.body.style.setProperty('--dy', S.py + 'vh');
+  document.body.style.setProperty('--fb', S.frame === 'none' ? 'transparent' : hexA(S.bfc, S.bfa));
+  document.body.style.setProperty('--bw', S.bw);
+  document.body.style.setProperty('--bh', S.bh);
+  document.body.style.setProperty('--fx', S.fx);
+  document.body.style.setProperty('--fy', S.fy);
+  document.body.classList.toggle('fgGrad', !!S.fgG);
+  document.body.dataset.f = S.frame;
+  $('#ov').style.opacity = S.img ? S.ov / 100 : 0;
+  layout(); save(); tickClock(); tickSw(); tickTm();
+}
+function syncPanel() {
+  $('#sT').value = S.t; $('#sF').value = S.font; $('#sS').value = S.scale;
+  $('#s24').checked = S.h24; $('#sSec').checked = S.sec; $('#sDate').checked = S.date; $('#sWake').checked = S.wake;
+  $('#sDim').checked = S.dim; $('#sDimF').value = S.dimF; $('#sDimT').value = S.dimT; $('#sDimA').value = S.dimA;
+  renderAlarms();
+  $('#sB').value = S.frame; $('#sBC').value = S.bfc; $('#sBA').value = S.bfa;
+  $('#sGr').checked = S.grad; $('#sC').value = S.bgc || '#000000'; $('#sC2').value = S.bg2; $('#sGm').value = S.gm;
+  $('#sFgG').checked = S.fgG; $('#sFg').value = S.fgc || '#ffffff'; $('#sFg2').value = S.fg2;
+  $('#sO').value = S.ov;
+  updStep();
+}
+function updStep() {
+  $('#vBw').textContent = S.bw; $('#vBh').textContent = S.bh;
+  $('#vFx').textContent = S.fx; $('#vFy').textContent = S.fy;
+  $('#vPx').textContent = S.px; $('#vPy').textContent = S.py;
+}
+
+/* ---------- menu & panel ---------- */
+function showMenu() {
+  document.body.classList.add('menu');
+  clearTimeout(hideT);
+  if (document.body.classList.contains('pOpen')) return;
+  hideT = setTimeout(() => document.body.classList.remove('menu'), 10000);
+}
+function openPanel() { syncPanel(); document.body.classList.add('pOpen'); document.body.classList.remove('menu'); clearTimeout(hideT); }
+function closePanel() { document.body.classList.remove('pOpen'); showMenu(); }
+
+document.addEventListener('click', e => {
+  if (alarm) { stopRing(); return; }
+  if (e.target.closest('#popwrap')) return;
+  if ($('#popwrap').classList.contains('open')) return;
+  if (document.body.classList.contains('pOpen')) {
+    /* pakai composedPath: target bisa sudah terlepas dari DOM karena daftar alarm dirender ulang */
+    const path = e.composedPath();
+    if (!path.includes($('#panel')) && !path.includes($('#bSet'))) closePanel();
+    return;
+  }
+  if (mode === 'tm' && !tm.run && e.target.closest('#display')) { openPop(); return; }
+  if (e.target.closest('#bar,#ctl,input,select,button,label')) { showMenu(); return; }
+  if (document.body.classList.contains('menu')) document.body.classList.remove('menu');
+  else showMenu();
+});
+
+/* ---------- event ---------- */
+document.querySelectorAll('[data-m]').forEach(b => { if (b.tagName === 'BUTTON') b.onclick = () => setMode(b.dataset.m); });
+$('#ctlStart').onclick = () => { mode === 'sw' ? toggleSw() : toggleTm(); updateCtl(); };
+$('#ctlLap').onclick = lapSw;
+$('#ctlReset').onclick = () => { mode === 'sw' ? resetSw() : resetTm(); updateCtl(); };
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+  $('#pH').value = 0; $('#pM').value = b.dataset.p; $('#pS').value = 0;
+});
+$('#pOk').onclick = okPop;
+$('#pCancel').onclick = closePop;
+$('#popwrap').addEventListener('click', e => { if (e.target.id === 'popwrap') closePop(); });
+
+$('#bSet').onclick = openPanel;
+$('#pX').onclick = closePanel;
+$('#bFull').onclick = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      try { await screen.orientation.lock('landscape'); } catch (_) {}
+    } else await document.exitFullscreen();
+  } catch (_) {}
+};
+
+$('#sT').onchange = e => {
+  applyPreset(e.target.value);
+  const i = $('#in'); i.classList.remove('anim'); void i.offsetWidth; i.classList.add('anim');
+};
+$('#sF').onchange = e => { S.font = e.target.value; applyAll(); };
+$('#s24').onchange = e => { S.h24 = e.target.checked; applyAll(); };
+$('#sSec').onchange = e => { S.sec = e.target.checked; applyAll(); };
+$('#sDate').onchange = e => { S.date = e.target.checked; applyAll(); };
+$('#sS').oninput = e => { S.scale = +e.target.value; applyAll(); };
+$('#sWake').onchange = e => { S.wake = e.target.checked; save(); setWake(S.wake); };
+$('#sDim').onchange = e => { S.dim = e.target.checked; save(); applyDim(new Date()); };
+$('#sDimF').onchange = e => { S.dimF = +e.target.value; save(); applyDim(new Date()); };
+$('#sDimT').onchange = e => { S.dimT = +e.target.value; save(); applyDim(new Date()); };
+$('#sDimA').oninput = e => { S.dimA = +e.target.value; save(); dimNow = -1; applyDim(new Date()); };
+$('#sB').onchange = e => { S.frame = e.target.value; applyAll(); };
+$('#sBC').oninput = e => { S.bfc = e.target.value; applyAll(); };
+$('#sBA').oninput = e => { S.bfa = +e.target.value; applyAll(); };
+$('#sO').oninput = e => { S.ov = +e.target.value; applyAll(); };
+$('#sC').oninput = e => { S.bgc = e.target.value; S.img = ''; applyAll(); };
+$('#sC2').oninput = e => { S.bg2 = e.target.value; applyAll(); };
+$('#sGr').onchange = e => { S.grad = e.target.checked; applyAll(); };
+$('#sGm').onchange = e => { S.gm = e.target.value; applyAll(); };
+$('#sFg').oninput = e => { S.fgc = e.target.value; applyAll(); };
+$('#sFg2').oninput = e => { S.fg2 = e.target.value; applyAll(); };
+$('#sFgG').onchange = e => { S.fgG = e.target.checked; applyAll(); };
+$('#bUp').onclick = () => $('#fi').click();
+$('#bDel').onclick = () => confirmAct($('#bDel'), 'Yakin hapus?', () => { S.img = ''; applyAll(); });
+$('#bRst').onclick = () => confirmAct($('#bRst'), 'Yakin reset?', () => { S.px = 0; S.py = 0; S.scale = 100; applyAll(); syncPanel(); });
+$('#bRstF').onclick = () => confirmAct($('#bRstF'), 'Yakin reset?', () => { S.bw = 0; S.bh = 0; S.fx = 0; S.fy = 0; applyAll(); syncPanel(); });
+
+/* tombol + / − : tanpa batas, tekan lama untuk mengulang */
+document.querySelectorAll('.stp button').forEach(b => {
+  let t1 = 0, t2 = 0;
+  const adj = () => { S[b.dataset.k] = (S[b.dataset.k] || 0) + (+b.dataset.d); applyAll(); updStep(); };
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); adj(); t1 = setTimeout(() => { t2 = setInterval(adj, 90); }, 400); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+});
+
+$('#fi').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    S.img = c.toDataURL('image/jpeg', .75); S.bgc = ''; applyAll();
+  };
+  img.src = URL.createObjectURL(f);
+  e.target.value = '';
+};
+
+/* ---------- pengisi jam untuk redup ---------- */
+for (let h = 0; h < 24; h++) {
+  const o = new Option(pad(h) + ':00', h);
+  $('#sDimF').add(o.cloneNode(true)); $('#sDimT').add(o);
+}
+
+/* ---------- color picker inline ---------- */
+const cpc = $('#cpc'), cpCtx = cpc.getContext('2d');
+let cpIn = null, cpOrig = '#ffffff', cpH = 0, cpS = 0, cpV = 1;
+function hsv2hex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; const c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); };
+  return '#' + f(5) + f(3) + f(1);
+}
+function hex2hsv(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return [h, mx ? d / mx : 0, mx];
+}
+function drawSV() {
+  const w = cpc.width, h = cpc.height;
+  cpCtx.fillStyle = hsv2hex(cpH, 1, 1); cpCtx.fillRect(0, 0, w, h);
+  let g = cpCtx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  cpCtx.fillStyle = g; cpCtx.fillRect(0, 0, w, h);
+  g = cpCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+  cpCtx.fillStyle = g; cpCtx.fillRect(0, 0, w, h);
+}
+function cpUpd(redraw) {
+  const hex = hsv2hex(cpH, cpS, cpV);
+  if (redraw) drawSV();
+  $('#cpPrev').style.background = hex;
+  if (document.activeElement !== $('#cpHex')) $('#cpHex').value = hex.toUpperCase();
+  $('#cpHue').value = cpH;
+  const m = $('#cpm');
+  m.style.left = cpS * 100 + '%'; m.style.top = (1 - cpV) * 100 + '%'; m.style.background = hex;
+  if (cpIn) { cpIn.value = hex; cpIn.dispatchEvent(new Event('input')); }
+}
+function pickSV(e) {
+  const r = cpc.getBoundingClientRect();
+  cpS = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  cpV = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  cpUpd(false);
+}
+cpc.addEventListener('pointerdown', e => { cpc.setPointerCapture(e.pointerId); pickSV(e); });
+cpc.addEventListener('pointermove', e => { if (e.buttons) pickSV(e); });
+$('#cpHue').addEventListener('input', e => { cpH = +e.target.value; cpUpd(true); });
+$('#cpHex').addEventListener('input', e => {
+  const v = e.target.value.trim();
+  if (/^#?[0-9a-f]{6}$/i.test(v)) { [cpH, cpS, cpV] = hex2hsv(v.startsWith('#') ? v : '#' + v); cpUpd(true); }
+});
+function openCP(inp, row) {
+  cpIn = inp; cpOrig = inp.value;
+  [cpH, cpS, cpV] = hex2hsv(inp.value);
+  cpUpd(true);
+  row.after($('#cps')); $('#cps').classList.add('show');
+}
+function closeCP() { $('#cps').classList.remove('show'); cpIn = null; }
+$('#cpOk').onclick = closeCP;
+$('#cpCancel').onclick = () => {
+  if (cpIn) { cpIn.value = cpOrig; cpIn.dispatchEvent(new Event('input')); }
+  closeCP();
+};
+
+/* ---------- dropdown inline ---------- */
+let ddSel = null;
+function openDD(sel, row) {
+  ddSel = sel;
+  let html = '';
+  const item = o => `<div class="it${o.value === sel.value ? ' cur' : ''}" data-v="${o.value}">${o.text}<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div>`;
+  [...sel.children].forEach(n => {
+    if (n.tagName === 'OPTGROUP') { html += `<div class="gh">${n.label}</div>`; [...n.children].forEach(o => html += item(o)); }
+    else html += item(n);
+  });
+  const l = $('#ddl');
+  l.innerHTML = html;
+  row.after(l);
+  void l.offsetHeight;
+  l.classList.add('show');
+}
+function toggleDD(sel, r) {
+  const l = $('#ddl');
+  if (l.classList.contains('show') && l.previousElementSibling === r) closeDD();
+  else openDD(sel, r);
+}
+function closeDD() { $('#ddl').classList.remove('show'); }
+$('#ddl').addEventListener('click', e => {
+  const it = e.target.closest('.it');
+  if (!it || !ddSel) return;
+  ddSel.value = it.dataset.v;
+  ddSel.dispatchEvent(new Event('change'));
+  closeDD();
+});
+
+/* baris pengaturan: select = dropdown, warna = color picker, checkbox = toggle */
+document.querySelectorAll('#panel .r').forEach(r => r.addEventListener('click', e => {
+  if (e.target.closest('button,input[type=checkbox],input[type=range],input[type=time]')) return;
+  const sel = r.querySelector('select');
+  if (sel) { toggleDD(sel, r); return; }
+  const inp = r.querySelector('input');
+  if (inp && inp.type === 'color') { openCP(inp, r); return; }
+  if (inp && inp.type === 'checkbox') inp.click();
+}));
+
+/* ---------- tab pengaturan ---------- */
+const TAB_NAMES = ['Tampilan', 'Huruf', 'Warna', 'Posisi', 'Tentang'];
+let curTab = 'Tampilan';
+function showTab(name) {
+  const dir = TAB_NAMES.indexOf(name) < TAB_NAMES.indexOf(curTab) ? 'L' : '';
+  curTab = name;
+  document.querySelectorAll('.sec').forEach(s => {
+    const on = s.dataset.sec === name;
+    s.hidden = !on;
+    if (on) { s.classList.remove('pan', 'panL'); void s.offsetWidth; s.classList.add(dir ? 'panL' : 'pan'); }
+  });
+  document.querySelectorAll('.tb').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  const act = document.querySelector(`.tb[data-tab="${name}"]`), ind = $('.ind');
+  ind.style.left = act.offsetLeft + 'px';
+  ind.style.width = act.offsetWidth + 'px';
+  ind.animate([{transform:'scaleX(1)'},{transform:'scaleX(1.12)'},{transform:'scaleX(.96)'},{transform:'scaleX(1)'}],
+    {duration:450, easing:'ease-out'});
+  if (name === 'Tentang') offStat();
+}
+$('#tabs').onclick = e => { const b = e.target.closest('.tb'); if (b) showTab(b.dataset.tab); };
+
+/* ---------- status offline & service worker ---------- */
+function offStat() {
+  const el = $('#offStat'); if (!el) return;
+  if (navigator.serviceWorker?.controller) el.textContent = 'Aktif, bisa dipakai offline';
+  else el.textContent = navigator.onLine ? 'Belum aktif, buka sekali saat online' : 'Belum aktif';
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').then(() => offStat()).catch(() => offStat());
+  navigator.serviceWorker.addEventListener('controllerchange', offStat);
+}
+window.addEventListener('online', offStat);
+window.addEventListener('offline', offStat);
+
+/* ---------- mulai ---------- */
+applyAll();
+setMode('clock');
+showMenu();
+syncPanel();
+showTab('Tampilan');
+document.addEventListener('pointerdown', () => { if (S.wake) setWake(true); }, { once: true });
+
+let lastTick = 0;
+(function loop(now) {
+  if (now - lastTick >= 50) {
+    lastTick = now;
+    const d = new Date();
+    tickClock(); tickSw(); tickTm();
+    checkAlarm(d); applyDim(d);
+  }
+  requestAnimationFrame(loop);
+})(0);
+</script>
+</body>
+</html>
